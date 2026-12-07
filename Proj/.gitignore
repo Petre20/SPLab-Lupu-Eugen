@@ -1,0 +1,15 @@
+.gradle/
+.gradle-user-home/
+build/
+out/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+.env
+.env.*
+!.env.example
+/AGENTS.md
+
