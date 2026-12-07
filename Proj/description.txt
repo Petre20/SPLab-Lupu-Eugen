@@ -1,21 +1,60 @@
-Football Training Planner
+FOOTBALL TRAINING PLANNER
 
-The project will be a web application for creating, organizing and analyzing football training plans.
+PROJECT DESCRIPTION
 
-The application will manage hierarchical training data using the following structure:
+Football Training Planner is a web application designed to help football coaches create, organize, and analyze training plans and sessions.
 
-TrainingPlan -> TrainingWeek -> TrainingSession -> [TechnicalDrill, TacticalDrill, PhysicalDrill, RecoveryActivity, CoachNote]
+The application allows coaches to schedule training sessions, build customized workouts using reusable exercises, and generate statistics about training duration and activity distribution.
 
-A TrainingPlan can contain multiple TrainingWeeks. Each TrainingWeek can contain multiple TrainingSessions, while each TrainingSession can contain different types of football training activities.
+MAIN FUNCTIONALITIES
 
-The application will provide a RESTful API implemented using Spring Boot and will use a database for persistence.
+1. Training Plan Management
+- Create training plans organized into weeks and training sessions.
+- Schedule sessions and define their objectives.
+- Build training sessions using hierarchical training blocks, sub-blocks, and exercises.
+- View and manage the complete training structure.
+- Automatically calculate block and session durations based on their exercises.
 
-Main functionality:
-- Add training plans, training weeks, training sessions and training activities.
-- View the complete hierarchical structure of a training plan.
-- Generate summaries for a training plan, including the number of weeks, sessions and activities, total training duration and the distribution of activities by type.
-- Store and retrieve training plans from the database.
+2. Exercise Library
+- Create and manage reusable football exercises (technical, tactical, physical, and recovery).
+- Store exercise descriptions, recommended durations, intensity levels, and optional diagrams.
+- Import exercises from CSV files into the application.
+- Reuse exercises across multiple training sessions with customized durations.
 
-A simple web interface will allow the user to create and browse training plans and view their summaries.
+3. Training Analytics
+- Generate summaries for training sessions, weeks, and complete training plans.
+- Calculate total training duration, number of exercises, and time distribution by activity category.
 
-The project will use design patterns studied during the semester. The Composite pattern will be used to represent the hierarchical structure of training plans, weeks, sessions and activities. The Visitor pattern will be used to traverse the training structure and generate statistics and summaries without adding this logic directly to the model classes.
+4. Exercise Diagrams
+- Associate images or tactical diagrams with exercises.
+- Load diagrams through a caching mechanism to avoid unnecessary repeated file access.
+
+5. Training Session Publishing
+- Publish training sessions.
+- Notify connected clients in real time when a session is published or updated.
+
+TECHNOLOGIES
+
+Backend:
+- Java 17
+- Spring Boot
+- Spring Web (RESTful API)
+- Spring Data JPA / Hibernate
+
+Database:
+- PostgreSQL
+
+Frontend:
+- HTML, CSS, JavaScript (Vanilla JS)
+- Fetch API
+- Server-Sent Events (SSE)
+
+DESIGN PATTERNS
+
+The project will implement five design patterns studied during the semester:
+
+- Composite: Represent the hierarchical structure of training blocks, sub-blocks, and exercises within a training session.
+- Visitor: Traverse training structures and calculate statistics such as total duration, exercise counts, and activity distribution.
+- Adapter: Convert exercise data imported from CSV files into the application's internal exercise model.
+- Proxy: Provide cached access to exercise images and tactical diagrams.
+- Observer: Notify subscribed clients when training sessions are published or updated, using Server-Sent Events.
