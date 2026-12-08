@@ -40,6 +40,10 @@ public class TrainingWeek {
     protected TrainingWeek() {
     }
 
+    public void accept(TrainingVisitor visitor) {
+        visitor.visit(this);
+    }
+
     public TrainingWeek(int weekNumber) {
         updateWeekNumber(weekNumber);
     }

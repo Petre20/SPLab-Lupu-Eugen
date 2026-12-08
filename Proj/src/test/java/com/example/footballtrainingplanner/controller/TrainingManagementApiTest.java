@@ -239,6 +239,62 @@ class TrainingManagementApiTest {
         assertEquals(before, get("/training-sessions/" + f.session()));
     }
 
+    @Test
+    void calculatesStatisticsForEachScopeUsingNestedOccurrencesAndTheirOwnDurations() throws Exception {
+        Fixture f = fixture();
+        String rootBlock = "/training-blocks/" + f.block();
+        post(rootBlock + "/exercises", occurrence(f.exercise(), 7));
+        long nested = post(rootBlock + "/blocks", Map.of("name", "Nested"));
+        long repeated = post("/training-blocks/" + nested + "/exercises", occurrence(f.exercise(), 12));
+        long recovery = post("/exercises", Map.of("name", "Stretching", "description", "Cool down",
+                "category", "RECOVERY", "recommendedDurationMinutes", 10, "intensity", "LOW"));
+        post(rootBlock + "/exercises", occurrence(recovery, 5));
+
+        long otherSession = post("/training-weeks/" + f.week() + "/sessions", sessionRequest("Extra practice"));
+        long otherBlock = post("/training-sessions/" + otherSession + "/blocks", Map.of("name", "Passing"));
+        post("/training-blocks/" + otherBlock + "/exercises", occurrence(f.exercise(), 3));
+
+        long otherWeek = post("/training-plans/" + f.plan() + "/weeks", Map.of("weekNumber", 2));
+        long recoverySession = post("/training-weeks/" + otherWeek + "/sessions", sessionRequest("Recovery"));
+        long recoveryBlock = post("/training-sessions/" + recoverySession + "/blocks", Map.of("name", "Recovery"));
+        post("/training-blocks/" + recoveryBlock + "/exercises", occurrence(recovery, 9));
+
+        String sessionStats = "/training-sessions/" + f.session() + "/statistics";
+        assertStatistics(get(sessionStats), 24, 3, 19, 5);
+        assertStatistics(get("/training-weeks/" + f.week() + "/statistics"), 27, 4, 22, 5);
+        assertStatistics(get("/training-plans/" + f.plan() + "/statistics"), 36, 5, 22, 14);
+
+        assertEquals(200, send("PUT", "/session-exercises/" + repeated, occurrence(f.exercise(), 15)).statusCode());
+        assertStatistics(get(sessionStats), 27, 3, 22, 5);
+    }
+
+    @Test
+    void returnsZeroStatisticsAtEachLevelOfAnEmptyHierarchy() throws Exception {
+        long plan = post("/training-plans", Map.of("name", "Empty"));
+        long week = post("/training-plans/" + plan + "/weeks", Map.of("weekNumber", 1));
+        long session = post("/training-weeks/" + week + "/sessions", sessionRequest("Empty practice"));
+
+        assertStatistics(get("/training-plans/" + plan + "/statistics"), 0, 0, 0, 0);
+        assertStatistics(get("/training-weeks/" + week + "/statistics"), 0, 0, 0, 0);
+        assertStatistics(get("/training-sessions/" + session + "/statistics"), 0, 0, 0, 0);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"training-plans", "training-weeks", "training-sessions"})
+    void returnsNotFoundForStatisticsOfAnUnknownResource(String resource) throws Exception {
+        var response = send("GET", "/" + resource + "/" + MISSING_ID + "/statistics", null);
+        assertEquals(404, response.statusCode());
+        assertEquals(404, json.readTree(response.body()).get("status").asInt());
+    }
+
+    private void assertStatistics(JsonNode actual, int total, int count, int technical, int recovery) {
+        assertEquals(total, actual.get("totalDurationMinutes").asLong());
+        assertEquals(count, actual.get("exerciseCount").asLong());
+        assertEquals(json.valueToTree(Map.of("TECHNICAL", technical, "TACTICAL", 0,
+                        "PHYSICAL", 0, "RECOVERY", recovery)),
+                actual.get("durationMinutesByCategory"));
+    }
+
     private Fixture fixture() throws Exception {
         long exercise = post("/exercises", Map.of("name", "Passing", "description", "Pairs", "category", "TECHNICAL",
                 "recommendedDurationMinutes", 10, "intensity", "MEDIUM"));

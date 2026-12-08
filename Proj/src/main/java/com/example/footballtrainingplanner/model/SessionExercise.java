@@ -24,6 +24,11 @@ public class SessionExercise extends TrainingComponent {
     protected SessionExercise() {
     }
 
+    @Override
+    public void accept(TrainingVisitor visitor) {
+        visitor.visit(this);
+    }
+
     public SessionExercise(Exercise exercise, int durationMinutes) {
         this.exercise = Objects.requireNonNull(exercise, "Exercise is required");
         setDurationMinutes(durationMinutes);
