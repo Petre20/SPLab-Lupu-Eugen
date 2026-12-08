@@ -63,8 +63,8 @@ chosen for `SessionExercise` occurrences. Each week, session, and component has 
 parent. Weeks are ordered by number; sessions and components preserve insertion
 order, including mixed sub-blocks and exercise occurrences. Deleting a parent removes
 its subtree and preserves library exercises. Referenced library exercises cannot be
-deleted until their occurrences are removed. Statistics are available for sessions, weeks, and plans. CSV import, diagram
-access, and SSE publishing remain for later stages.
+deleted until their occurrences are removed. Statistics are available for sessions,
+weeks, and plans. Diagram access and SSE publishing remain for later stages.
 
 See [Training management](docs/training-management.md) for all endpoints, request
 bodies, database setup, and a complete example.
@@ -172,3 +172,28 @@ curl -i -X DELETE http://localhost:8080/api/exercises/1
 
 Import this directory's `settings.gradle` as a separate Gradle project in your IDE.
 It does not include or depend on the parent Book project.
+
+## Import exercises from CSV
+
+Save the following as a UTF-8 file named `exercises.csv`. The header is required,
+and columns must be in the order shown. Use commas as separators and quote fields
+that contain commas, line breaks, or double quotes. Escape a quote as `""`.
+
+```csv
+name,description,category,recommendedDurationMinutes,intensity
+Passing,"Pass in pairs, then switch sides",TECHNICAL,10,MEDIUM
+Cool down,Stretch after training,RECOVERY,5,LOW
+```
+
+Upload it as multipart form data in the `file` field:
+
+```sh
+curl -i http://localhost:8080/api/exercises/import -F 'file=@exercises.csv'
+```
+
+A processed file returns `200 OK` with `importedCount` and an `errors` array.
+Each error has a `row` number and a `messages` array. The header counts as
+row 1, and a quoted value spanning several lines stays in the same CSV record.
+Rows that pass validation are created as new exercises. Invalid rows are skipped.
+A malformed CSV or incorrect header returns `400 Bad Request` before any
+exercises are saved.
