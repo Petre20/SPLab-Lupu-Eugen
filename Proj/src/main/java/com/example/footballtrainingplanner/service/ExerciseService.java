@@ -19,9 +19,13 @@ public class ExerciseService {
     private final ExerciseRepository repository;
     private final SessionExerciseRepository sessionExercises;
 
-    public ExerciseService(ExerciseRepository repository, SessionExerciseRepository sessionExercises) {
+    private final ExerciseDiagramService diagrams;
+
+    public ExerciseService(ExerciseRepository repository, SessionExerciseRepository sessionExercises,
+                           ExerciseDiagramService diagrams) {
         this.repository = repository;
         this.sessionExercises = sessionExercises;
+        this.diagrams = diagrams;
     }
 
     public List<Exercise> findAll() {
@@ -40,7 +44,7 @@ public class ExerciseService {
 
     @Transactional
     public Exercise update(Long id, ExerciseRequest request) {
-        Exercise exercise = findById(id);
+        Exercise exercise = repository.findForUpdate(id).orElseThrow(() -> new ExerciseNotFoundException(id));
         exercise.updateDetails(request.name(), request.description(), request.category(),
                 request.recommendedDurationMinutes(), request.intensity());
         return exercise;
@@ -48,10 +52,11 @@ public class ExerciseService {
 
     @Transactional
     public void delete(Long id) {
-        Exercise exercise = findById(id);
+        Exercise exercise = repository.findForUpdate(id).orElseThrow(() -> new ExerciseNotFoundException(id));
         if (sessionExercises.existsByExerciseId(id)) {
             throw new ResourceConflictException("Exercise is used in a training session and cannot be deleted");
         }
         repository.delete(exercise);
+        diagrams.deleteAfterCommit(exercise.getDiagramKey());
     }
 }

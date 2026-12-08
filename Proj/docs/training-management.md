@@ -168,7 +168,7 @@ Changing a recommendation does not overwrite the duration of an existing occurre
 
 Responses are built from DTOs inside service transactions. Parent relationships and
 Hibernate proxies are not serialized, and Open EntityManager in View stays disabled.
-Diagram caching, publishing, and SSE remain later features.
+Publishing and SSE remain later features.
 
 Run the full build from `Proj/`:
 

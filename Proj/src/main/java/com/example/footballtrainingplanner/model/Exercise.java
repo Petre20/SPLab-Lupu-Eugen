@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import java.util.Objects;
+import java.util.UUID;
 
 /** A reusable exercise definition; its duration is a recommendation. */
 @Entity
@@ -36,6 +37,17 @@ public class Exercise {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private IntensityLevel intensity;
+
+    @Column(name = "diagram_key")
+    private UUID diagramKey;
+
+    public UUID getDiagramKey() {
+        return diagramKey;
+    }
+
+    public void setDiagramKey(UUID diagramKey) {
+        this.diagramKey = diagramKey;
+    }
 
     protected Exercise() {
         // Required by JPA; application code uses the validated constructor.

@@ -15,7 +15,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
-    @ExceptionHandler({ExerciseNotFoundException.class, TrainingResourceNotFoundException.class})
+    @ExceptionHandler({ExerciseNotFoundException.class, TrainingResourceNotFoundException.class,
+            DiagramNotFoundException.class})
     public ProblemDetail handleNotFound(RuntimeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }
