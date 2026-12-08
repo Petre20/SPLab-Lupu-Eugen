@@ -234,3 +234,10 @@ Open [Exercises](http://localhost:8080/) after starting the application. Use the
 page to add, edit, search, filter, or delete exercises, import a CSV, and manage
 exercise diagrams. The CSV import dialog includes a downloadable template and
 shows skipped rows with their validation errors.
+
+## Training plans web page
+
+Open [Training Plans](http://localhost:8080/training-plans.html) from the navigation.
+Create a plan, add weeks and scheduled sessions, and build each session with blocks,
+sub-blocks, and exercises from the library. Adjust exercise durations and use
+**Publish** when a session is ready.
