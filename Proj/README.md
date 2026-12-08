@@ -2,8 +2,8 @@
 
 Independent Spring Boot application in `Proj/`. The project scope and planned design
 patterns are described in the preserved `description.txt`. The initial domain model
-and Composite pattern are implemented in plain Java. Persistence mappings and API
-endpoints are not implemented yet.
+and Composite pattern are implemented. The exercise library has JPA persistence and
+a REST API; plans, weeks, sessions, and training blocks remain in memory.
 
 ## Requirements
 
@@ -26,16 +26,21 @@ Run these commands from this `Proj/` directory, using its own wrapper:
 
 On Windows, use `gradlew.bat` instead of `./gradlew`.
 
-The context smoke test uses the `test` profile and a test-only H2 in-memory database.
-It requires no PostgreSQL server or credentials. H2 is excluded from the application
-runtime and executable jar.
+Integration tests use the `test` profile and a test-only H2 in-memory database in
+PostgreSQL compatibility mode. They execute the same SQL schema supplied for local
+PostgreSQL, then validate the JPA mapping against it. API tests start a real HTTP
+server on a random port and exercise the complete controller/service/repository flow.
+The tests require no PostgreSQL server or credentials. H2 is excluded from the
+application runtime and executable jar. These tests do not replace verification
+against a running PostgreSQL server.
 
 ## Domain model and Composite
 
 The domain classes live in `com.example.footballtrainingplanner.model`:
 
-- `Exercise` stores an immutable library definition, including category, intensity,
-  and recommended duration.
+- `Exercise` is a JPA entity with a generated ID, category, intensity, and recommended
+  duration. Its constructor and `updateDetails` method validate the definition;
+  category and intensity are stored as text rather than numeric enum positions.
 - `SessionExercise` references an `Exercise` and stores its own positive duration.
   Changing that duration does not modify the library definition or other occurrences.
 - `TrainingComponent` is the Composite interface, implemented by the leaf
@@ -52,8 +57,9 @@ All durations use whole minutes. Required text must not be blank, and exercise
 durations and week numbers must be positive. Collections are exposed as unmodifiable
 snapshots; additions go through the owning object's methods.
 
-These are in-memory objects without JPA annotations. Visitor statistics, CSV import,
-diagram access, and SSE publishing remain for later stages.
+Only `Exercise` has JPA mappings. Updating its recommended duration does not overwrite
+durations already chosen for `SessionExercise` occurrences. Visitor statistics, CSV
+import, diagram access, and SSE publishing remain for later stages.
 
 To run only the domain unit tests:
 
@@ -71,7 +77,20 @@ Set these environment variables in your shell or IDE run configuration:
 | `DB_USERNAME` | Your PostgreSQL username |
 | `DB_PASSWORD` | Your PostgreSQL password |
 
-Then run:
+Before the first run, create the exercise table:
+
+1. In pgAdmin, connect to the local server using the application database role
+   (`DB_USERNAME`), which should own `football_training_planner`.
+2. Select the `football_training_planner` database and open its Query Tool.
+3. Open `src/main/resources/db/exercises.sql` and execute the entire script.
+4. Refresh `Schemas > public > Tables` and confirm that `exercises` exists.
+
+Execute the script as the application role so that it owns the table and identity
+sequence. The script creates the table if absent; rerunning it does not migrate an
+existing table with a different structure. The application does not execute this
+script automatically or alter the database schema.
+
+With the environment variables set in your current terminal, run:
 
 ```sh
 ./gradlew bootRun
@@ -84,9 +103,58 @@ java -jar build/libs/football-training-planner-0.0.1-SNAPSHOT.jar
 ```
 
 Database settings are required at application startup. No PostgreSQL credentials are
-stored in the project. Hibernate schema changes are disabled (`ddl-auto=none`);
-database schema and persistence mappings are deferred. The server uses port 8080 by default
-and has no application endpoints yet.
+stored in the project. Hibernate schema changes are disabled (`ddl-auto=none`), and
+automatic SQL initialization is disabled for normal runs. The server uses port 8080
+by default. Merely starting the server does not verify that the table exists; use
+`GET /api/exercises` after creating it. A new database should return `[]`.
+
+## Exercise API
+
+| Method | Path | Success |
+| --- | --- | --- |
+| POST | `/api/exercises` | `201 Created`, exercise body, and `Location` header |
+| GET | `/api/exercises` | `200 OK`, list ordered by ID |
+| GET | `/api/exercises/{id}` | `200 OK`, exercise body |
+| PUT | `/api/exercises/{id}` | `200 OK`, updated exercise body |
+| DELETE | `/api/exercises/{id}` | `204 No Content` |
+
+POST and PUT require all five fields. Names must contain non-whitespace characters
+and be at most 255 characters long; descriptions must not be blank. Durations must
+be positive whole minutes. Enum values are case-sensitive strings:
+
+- Category: `TECHNICAL`, `TACTICAL`, `PHYSICAL`, `RECOVERY`.
+- Intensity: `LOW`, `MEDIUM`, `HIGH`.
+
+Invalid requests return `400 Bad Request`; unknown exercise IDs return `404 Not
+Found` for GET, PUT, and DELETE. Errors use JSON Problem Details, with an `errors`
+map for field validation failures. PUT updates an existing exercise and does not
+create one when the ID is unknown.
+
+Create an exercise:
+
+```sh
+curl -i -X POST http://localhost:8080/api/exercises \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Passing","description":"Passing in pairs","category":"TECHNICAL","recommendedDurationMinutes":10,"intensity":"MEDIUM"}'
+```
+
+List exercises:
+
+```sh
+curl -i http://localhost:8080/api/exercises
+```
+
+The following examples use ID `1`; replace it with the ID returned by POST:
+
+```sh
+curl -i http://localhost:8080/api/exercises/1
+
+curl -i -X PUT http://localhost:8080/api/exercises/1 \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Passing","description":"Passing in groups","category":"TECHNICAL","recommendedDurationMinutes":15,"intensity":"HIGH"}'
+
+curl -i -X DELETE http://localhost:8080/api/exercises/1
+```
 
 Import this directory's `settings.gradle` as a separate Gradle project in your IDE.
 It does not include or depend on the parent Book project.

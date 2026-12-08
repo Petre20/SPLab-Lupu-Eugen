@@ -1,0 +1,203 @@
+package com.example.footballtrainingplanner.controller;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Stream;
+
+import com.example.footballtrainingplanner.repository.ExerciseRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("test")
+class ExerciseApiTest {
+
+    private static final HttpClient CLIENT = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
+
+    @Value("${local.server.port}")
+    private int port;
+
+    @Autowired
+    private ObjectMapper json;
+
+    @Autowired
+    private ExerciseRepository repository;
+
+    @BeforeEach
+    void clearExercises() {
+        // HTTP requests commit on the server thread, so clean up explicitly.
+        repository.deleteAll();
+    }
+
+    @Test
+    void createsListsReadsUpdatesAndDeletesAnExercise() throws Exception {
+        HttpResponse<String> emptyList = send("GET", "", null);
+        assertEquals(200, emptyList.statusCode());
+        assertEquals(0, json.readTree(emptyList.body()).size());
+
+        HttpResponse<String> created = send("POST", "", json.writeValueAsString(validRequest()));
+        assertEquals(201, created.statusCode());
+        JsonNode body = json.readTree(created.body());
+        long id = body.get("id").asLong();
+        assertTrue(id > 0);
+        assertEquals("/api/exercises/" + id, created.headers().firstValue("Location").orElseThrow());
+        assertEquals("TECHNICAL", body.get("category").asString());
+
+        HttpResponse<String> read = send("GET", "/" + id, null);
+        assertEquals(200, read.statusCode());
+        assertEquals(body, json.readTree(read.body()));
+
+        HttpResponse<String> list = send("GET", "", null);
+        assertEquals(200, list.statusCode());
+        assertEquals(1, json.readTree(list.body()).size());
+        assertEquals(body, json.readTree(list.body()).get(0));
+
+        Map<String, Object> replacement = new LinkedHashMap<>();
+        replacement.put("name", "Recovery");
+        replacement.put("description", "Stretching after training");
+        replacement.put("category", "RECOVERY");
+        replacement.put("recommendedDurationMinutes", 5);
+        replacement.put("intensity", "LOW");
+        HttpResponse<String> updated = send("PUT", "/" + id, json.writeValueAsString(replacement));
+        assertEquals(200, updated.statusCode());
+        JsonNode updatedBody = json.readTree(updated.body());
+        assertEquals(id, updatedBody.get("id").asLong());
+        assertEquals("Recovery", updatedBody.get("name").asString());
+        assertEquals("Stretching after training", updatedBody.get("description").asString());
+        assertEquals("RECOVERY", updatedBody.get("category").asString());
+        assertEquals(5, updatedBody.get("recommendedDurationMinutes").asInt());
+        assertEquals("LOW", updatedBody.get("intensity").asString());
+        assertEquals(updatedBody, json.readTree(send("GET", "/" + id, null).body()));
+        assertEquals(1, repository.count());
+
+        HttpResponse<String> deleted = send("DELETE", "/" + id, null);
+        assertEquals(204, deleted.statusCode());
+        assertTrue(deleted.body().isEmpty());
+        assertEquals(404, send("GET", "/" + id, null).statusCode());
+        assertEquals(0, json.readTree(send("GET", "", null).body()).size());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "PUT", "DELETE"})
+    void returnsNotFoundForAnUnknownExercise(String method) throws Exception {
+        String request = method.equals("PUT") ? json.writeValueAsString(validRequest()) : null;
+        HttpResponse<String> response = send(method, "/9223372036854775807", request);
+
+        assertEquals(404, response.statusCode());
+        assertEquals(404, json.readTree(response.body()).get("status").asInt());
+        assertTrue(json.readTree(response.body()).get("detail").asString().contains("was not found"));
+    }
+
+    @ParameterizedTest(name = "{0} = {1}")
+    @MethodSource("invalidFields")
+    void rejectsInvalidFieldsWithoutPersistingAnExercise(String field, Object value) throws Exception {
+        Map<String, Object> request = validRequest();
+        request.put(field, value);
+
+        HttpResponse<String> response = send("POST", "", json.writeValueAsString(request));
+
+        assertEquals(400, response.statusCode());
+        assertEquals(400, json.readTree(response.body()).get("status").asInt());
+        assertEquals(0, repository.count());
+    }
+
+    @Test
+    void reportsAllMissingRequiredFields() throws Exception {
+        HttpResponse<String> response = send("POST", "", "{}");
+
+        assertEquals(400, response.statusCode());
+        JsonNode errors = json.readTree(response.body()).get("errors");
+        assertTrue(errors.has("name"));
+        assertTrue(errors.has("description"));
+        assertTrue(errors.has("category"));
+        assertTrue(errors.has("recommendedDurationMinutes"));
+        assertTrue(errors.has("intensity"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{invalid", ""})
+    void rejectsMalformedOrMissingJson(String body) throws Exception {
+        assertEquals(400, send("POST", "", body).statusCode());
+    }
+
+    @Test
+    void rejectsNonNumericIds() throws Exception {
+        assertEquals(400, send("GET", "/abc", null).statusCode());
+    }
+
+    @Test
+    void invalidUpdateLeavesTheStoredExerciseUnchanged() throws Exception {
+        HttpResponse<String> created = send("POST", "", json.writeValueAsString(validRequest()));
+        JsonNode original = json.readTree(created.body());
+        long id = original.get("id").asLong();
+        Map<String, Object> invalid = validRequest();
+        invalid.put("name", "Changed name");
+        invalid.put("recommendedDurationMinutes", 0);
+
+        assertEquals(400, send("PUT", "/" + id, json.writeValueAsString(invalid)).statusCode());
+        assertEquals(original, json.readTree(send("GET", "/" + id, null).body()));
+        assertEquals(1, repository.count());
+    }
+
+    private HttpResponse<String> send(String method, String path, String body) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/exercises" + path))
+                .timeout(Duration.ofSeconds(10))
+                .header("Content-Type", "application/json")
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(body));
+        return CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static Map<String, Object> validRequest() {
+        Map<String, Object> request = new LinkedHashMap<>();
+        request.put("name", "Passing");
+        request.put("description", "Passing in pairs");
+        request.put("category", "TECHNICAL");
+        request.put("recommendedDurationMinutes", 10);
+        request.put("intensity", "MEDIUM");
+        return request;
+    }
+
+    private static Stream<Arguments> invalidFields() {
+        return Stream.of(
+                Arguments.of("name", null),
+                Arguments.of("name", ""),
+                Arguments.of("name", " \t\n"),
+                Arguments.of("name", "x".repeat(256)),
+                Arguments.of("description", null),
+                Arguments.of("description", ""),
+                Arguments.of("description", " \t\n"),
+                Arguments.of("category", null),
+                Arguments.of("category", "UNKNOWN"),
+                Arguments.of("category", 0),
+                Arguments.of("recommendedDurationMinutes", null),
+                Arguments.of("recommendedDurationMinutes", 0),
+                Arguments.of("recommendedDurationMinutes", -1),
+                Arguments.of("recommendedDurationMinutes", 1.5),
+                Arguments.of("intensity", null),
+                Arguments.of("intensity", "UNKNOWN"),
+                Arguments.of("intensity", 0)
+        );
+    }
+}
