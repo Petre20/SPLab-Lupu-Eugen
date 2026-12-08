@@ -8,6 +8,8 @@ import java.util.Objects;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -17,9 +19,11 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
 @Table(name = "training_sessions")
+@DynamicUpdate // Keep concurrent detail and status changes from overwriting each other.
 public class TrainingSession {
 
     @Id
@@ -34,6 +38,10 @@ public class TrainingSession {
 
     @Column(nullable = false, columnDefinition = "text")
     private String objective;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private TrainingSessionStatus status = TrainingSessionStatus.DRAFT;
 
     @Column(nullable = false)
     private int position;
@@ -107,6 +115,14 @@ public class TrainingSession {
 
     public String getObjective() {
         return objective;
+    }
+
+    public TrainingSessionStatus getStatus() {
+        return status;
+    }
+
+    public void publish() {
+        status = TrainingSessionStatus.PUBLISHED;
     }
 
     public List<TrainingBlock> getBlocks() {

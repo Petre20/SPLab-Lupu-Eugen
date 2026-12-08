@@ -30,8 +30,7 @@ MAIN FUNCTIONALITIES
 - Load diagrams through a caching mechanism to avoid unnecessary repeated file access.
 
 5. Training Session Publishing
-- Publish training sessions.
-- Notify connected clients in real time when a session is published or updated.
+- Publish a draft training session by changing its status to Published.
 
 TECHNOLOGIES
 
@@ -47,14 +46,12 @@ Database:
 Frontend:
 - HTML, CSS, JavaScript (Vanilla JS)
 - Fetch API
-- Server-Sent Events (SSE)
 
 DESIGN PATTERNS
 
-The project will implement five design patterns studied during the semester:
+The project will implement four design patterns studied during the semester:
 
 - Composite: Represent the hierarchical structure of training blocks, sub-blocks, and exercises within a training session.
 - Visitor: Traverse training structures and calculate statistics such as total duration, exercise counts, and activity distribution.
 - Adapter: Convert exercise data imported from CSV files into the application's internal exercise model.
 - Proxy: Provide cached access to exercise images and tactical diagrams.
-- Observer: Notify subscribed clients when training sessions are published or updated, using Server-Sent Events.

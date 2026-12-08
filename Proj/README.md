@@ -64,7 +64,8 @@ parent. Weeks are ordered by number; sessions and components preserve insertion
 order, including mixed sub-blocks and exercise occurrences. Deleting a parent removes
 its subtree and preserves library exercises. Referenced library exercises cannot be
 deleted until their occurrences are removed. Statistics are available for sessions,
-weeks, and plans. Exercises can have an optional diagram. SSE publishing remains for a later stage.
+weeks, and plans. Exercises can have an optional diagram. Training sessions start
+as drafts and can be published through the API.
 
 See [Training management](docs/training-management.md) for all endpoints, request
 bodies, database setup, and a complete example.
@@ -93,15 +94,15 @@ Before the first run, create the tables:
 3. Execute `SELECT current_database(), current_user;` and confirm the database and
    role match the application's `DB_URL` and `DB_USERNAME`.
 4. Open `src/main/resources/db/exercises.sql` and execute the entire script.
-5. Execute `src/main/resources/db/training.sql` and `src/main/resources/db/diagrams.sql` after `exercises.sql`.
+5. After `exercises.sql`, execute `training.sql`, `diagrams.sql`, then
+   `session-publishing.sql` from the same directory.
 6. Refresh `Schemas > public > Tables` and confirm that `exercises`, `training_plans`,
    `training_weeks`, `training_sessions`, and `training_components` exist.
 
 Execute the scripts as the application role so that it owns the tables and identity
-sequences. For an existing installation with exercise and training tables, run
-only `diagrams.sql` before starting this version. The script adds a nullable column
-for the diagram reference. The application leaves schema changes to these manual
-steps.
+sequences. For an existing installation, run any scripts you have yet to apply.
+`session-publishing.sql` adds a status column and sets existing sessions to
+`DRAFT`. The application leaves schema changes to these manual steps.
 
 With the environment variables set in your current terminal, run:
 
