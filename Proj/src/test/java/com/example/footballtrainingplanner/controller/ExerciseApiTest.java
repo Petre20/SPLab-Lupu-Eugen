@@ -1,6 +1,11 @@
 package com.example.footballtrainingplanner.controller;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -8,6 +13,8 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Stream;
+
+import javax.imageio.ImageIO;
 
 import com.example.footballtrainingplanner.repository.ExerciseRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,10 +30,13 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "app.diagrams.directory=build/test-diagrams")
 @ActiveProfiles("test")
 class ExerciseApiTest {
 
@@ -224,6 +234,99 @@ class ExerciseApiTest {
                 .timeout(Duration.ofSeconds(10))
                 .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                 .POST(HttpRequest.BodyPublishers.ofString(multipart))
+                .build();
+        return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void uploadsReplacesAndDeletesADiagram() throws Exception {
+        long id = createExerciseForDiagram();
+        String path = "/" + id + "/diagram";
+        byte[] png = imageBytes("png", 0x223344);
+        byte[] jpeg = imageBytes("jpeg", 0xff0000);
+
+        assertEquals(404, send("GET", path, null).statusCode());
+        assertEquals(204, uploadDiagram(path, png).statusCode());
+        var firstFile = diagramFile(id);
+        assertTrue(Files.exists(firstFile));
+        var read = readDiagram(path);
+        assertEquals(200, read.statusCode());
+        assertEquals("image/png", read.headers().firstValue("Content-Type").orElseThrow());
+        assertArrayEquals(png, read.body());
+
+        assertEquals(400, uploadDiagram(path, "not an image".getBytes(StandardCharsets.UTF_8)).statusCode());
+        assertArrayEquals(png, readDiagram(path).body());
+        assertEquals(204, uploadDiagram(path, jpeg).statusCode());
+        assertFalse(Files.exists(firstFile));
+        var secondFile = diagramFile(id);
+        read = readDiagram(path);
+        assertEquals("image/jpeg", read.headers().firstValue("Content-Type").orElseThrow());
+        assertArrayEquals(jpeg, read.body());
+
+        assertEquals(204, send("DELETE", path, null).statusCode());
+        assertFalse(Files.exists(secondFile));
+        assertEquals(404, send("GET", path, null).statusCode());
+        assertEquals(404, send("DELETE", path, null).statusCode());
+    }
+
+    @Test
+    void deletingAnExerciseAlsoRemovesItsDiagramFile() throws Exception {
+        long id = createExerciseForDiagram();
+        assertEquals(204, uploadDiagram("/" + id + "/diagram", imageBytes("png", 0)).statusCode());
+        var file = diagramFile(id);
+
+        assertEquals(204, send("DELETE", "/" + id, null).statusCode());
+        assertFalse(Files.exists(file));
+        assertEquals(404, send("GET", "/" + id + "/diagram", null).statusCode());
+    }
+
+    @Test
+    void rejectsDiagramsExceedingThePixelLimitAndUploadsForMissingExercises() throws Exception {
+        long id = createExerciseForDiagram();
+        var oversized = new BufferedImage(2001, 2000, BufferedImage.TYPE_INT_RGB);
+        var output = new ByteArrayOutputStream();
+        assertTrue(ImageIO.write(oversized, "png", output));
+        assertEquals(400, uploadDiagram("/" + id + "/diagram", output.toByteArray()).statusCode());
+        assertEquals(404, send("GET", "/" + id + "/diagram", null).statusCode());
+        assertEquals(404, uploadDiagram("/9223372036854775807/diagram", imageBytes("png", 0)).statusCode());
+    }
+
+    private long createExerciseForDiagram() throws Exception {
+        var response = send("POST", "", json.writeValueAsString(validRequest()));
+        assertEquals(201, response.statusCode());
+        return json.readTree(response.body()).get("id").asLong();
+    }
+
+    private Path diagramFile(long id) {
+        return Path.of("build/test-diagrams", repository.findById(id).orElseThrow().getDiagramKey().toString());
+    }
+
+    private byte[] imageBytes(String format, int rgb) throws Exception {
+        var image = new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB);
+        image.setRGB(0, 0, rgb);
+        var output = new ByteArrayOutputStream();
+        assertTrue(ImageIO.write(image, format, output));
+        return output.toByteArray();
+    }
+
+    private HttpResponse<byte[]> readDiagram(String path) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/exercises" + path))
+                .timeout(Duration.ofSeconds(10)).build();
+        return CLIENT.send(request, HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    private HttpResponse<String> uploadDiagram(String path, byte[] bytes) throws Exception {
+        String boundary = "ExerciseDiagramBoundary";
+        String start = "--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"file\"; filename=\"diagram.png\"\r\n"
+                + "Content-Type: application/octet-stream\r\n\r\n";
+        var body = HttpRequest.BodyPublishers.concat(HttpRequest.BodyPublishers.ofString(start),
+                HttpRequest.BodyPublishers.ofByteArray(bytes),
+                HttpRequest.BodyPublishers.ofString("\r\n--" + boundary + "--\r\n"));
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/exercises" + path))
+                .timeout(Duration.ofSeconds(10))
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .PUT(body)
                 .build();
         return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
     }

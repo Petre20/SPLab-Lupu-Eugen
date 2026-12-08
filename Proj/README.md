@@ -64,7 +64,7 @@ parent. Weeks are ordered by number; sessions and components preserve insertion
 order, including mixed sub-blocks and exercise occurrences. Deleting a parent removes
 its subtree and preserves library exercises. Referenced library exercises cannot be
 deleted until their occurrences are removed. Statistics are available for sessions,
-weeks, and plans. Diagram access and SSE publishing remain for later stages.
+weeks, and plans. Exercises can have an optional diagram. SSE publishing remains for a later stage.
 
 See [Training management](docs/training-management.md) for all endpoints, request
 bodies, database setup, and a complete example.
@@ -93,15 +93,15 @@ Before the first run, create the tables:
 3. Execute `SELECT current_database(), current_user;` and confirm the database and
    role match the application's `DB_URL` and `DB_USERNAME`.
 4. Open `src/main/resources/db/exercises.sql` and execute the entire script.
-5. Execute `src/main/resources/db/training.sql` after `exercises.sql`.
+5. Execute `src/main/resources/db/training.sql` and `src/main/resources/db/diagrams.sql` after `exercises.sql`.
 6. Refresh `Schemas > public > Tables` and confirm that `exercises`, `training_plans`,
    `training_weeks`, `training_sessions`, and `training_components` exist.
 
 Execute the scripts as the application role so that it owns the tables and identity
-sequences. The scripts create tables if absent; rerunning them does not migrate an
-existing table with a different structure. Existing installations with `exercises`
-already configured only need the new `training.sql` script. The application does not
-execute these scripts automatically or alter the database schema.
+sequences. For an existing installation with exercise and training tables, run
+only `diagrams.sql` before starting this version. The script adds a nullable column
+for the diagram reference. The application leaves schema changes to these manual
+steps.
 
 With the environment variables set in your current terminal, run:
 
@@ -197,3 +197,32 @@ row 1, and a quoted value spanning several lines stays in the same CSV record.
 Rows that pass validation are created as new exercises. Invalid rows are skipped.
 A malformed CSV or incorrect header returns `400 Bad Request` before any
 exercises are saved.
+
+## Exercise diagrams
+
+Each exercise can have one PNG or JPEG diagram. Uploads are limited to 1 MiB and
+4 million pixels. The server validates the image contents and chooses the response
+media type from the image.
+
+Use an existing exercise ID in these commands:
+
+```sh
+curl -i -X PUT http://localhost:8080/api/exercises/1/diagram -F 'file=@diagram.png'
+curl -o downloaded-diagram.png http://localhost:8080/api/exercises/1/diagram
+curl -i -X DELETE http://localhost:8080/api/exercises/1/diagram
+```
+
+PUT uploads or replaces the diagram and returns `204`. GET returns the image
+bytes, and DELETE removes the diagram and returns `204`. GET and DELETE return
+`404` if there is no diagram. Invalid image content returns `400`. Use a matching
+extension when saving a downloaded JPEG.
+
+Set `DIAGRAM_DIRECTORY` to choose a writable storage directory. The default is
+`var/diagrams` relative to the application working directory. PostgreSQL stores
+the file reference. Keep the directory together with the database when backing up
+or moving the application.
+
+The storage Proxy keeps the 16 most recently read images in memory in each application
+instance. Replacing or deleting diagrams clears the old entries and cleans up old
+files after the database commits. Deleting the exercise through the API also removes
+its diagram.

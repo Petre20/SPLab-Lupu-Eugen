@@ -13,3 +13,4 @@ out/
 !.env.example
 /AGENTS.md
 
+/var/diagrams/
