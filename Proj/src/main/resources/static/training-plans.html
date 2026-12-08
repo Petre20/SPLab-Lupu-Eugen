@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Training Plans | Football Training Planner</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/training-plans.css">
+  <script type="module" src="/training-plans.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Football Training Planner</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="/">Exercises</a>
+        <a href="/training-plans.html" aria-current="page">Training Plans</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="page-heading" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Training Plans</h1>
+        <p>Schedule sessions and build your training blocks.</p>
+      </div>
+      <button id="add-plan" class="primary" type="button" disabled>Add plan</button>
+    </section>
+    <p id="plan-notice" class="notice" role="status" hidden></p>
+    <div class="planner">
+      <aside class="library plan-sidebar" aria-labelledby="plans-heading">
+        <h2 id="plans-heading">Plans</h2>
+        <ul id="plan-list" class="plan-list"></ul>
+        <p id="plan-list-state" class="hint" role="status">Loading plans…</p>
+      </aside>
+
+      <section id="plan-detail" class="library plan-detail" aria-label="Plan details">
+        <p class="empty">Loading plan details…</p>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="plan-dialog" aria-labelledby="plan-dialog-title">
+    <form id="plan-form">
+      <h2 id="plan-dialog-title"></h2>
+      <p id="plan-dialog-copy" hidden></p>
+      <div id="plan-fields" class="plan-fields"></div>
+      <p id="plan-form-message" class="form-message" role="status" hidden></p>
+      <div class="actions dialog-actions">
+        <button id="cancel-plan-action" type="button">Cancel</button>
+        <button id="submit-plan-action" class="primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
