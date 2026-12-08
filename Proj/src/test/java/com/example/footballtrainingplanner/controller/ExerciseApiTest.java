@@ -159,6 +159,75 @@ class ExerciseApiTest {
         assertEquals(1, repository.count());
     }
 
+    private static final String CSV_HEADER =
+            "name,description,category,recommendedDurationMinutes,intensity\r\n";
+
+    @Test
+    void importsUtf8CsvWithQuotedCommasQuotesAndLineBreaks() throws Exception {
+        String csv = "\uFEFF" + CSV_HEADER
+                + "Pasă,\"Pairs, then \"\"switch\"\"\r\nRepeat\",TECHNICAL,10,MEDIUM\r\n";
+        var response = uploadCsv(csv);
+
+        assertEquals(200, response.statusCode(), response.body());
+        assertEquals(1, json.readTree(response.body()).get("importedCount").asInt());
+        assertEquals(0, json.readTree(response.body()).get("errors").size());
+        var saved = repository.findAll().get(0);
+        assertEquals("Pasă", saved.getName());
+        assertEquals("Pairs, then \"switch\"\r\nRepeat", saved.getDescription());
+    }
+
+    @Test
+    void importsValidRowsAndReportsInvalidRecordsInOrder() throws Exception {
+        var response = uploadCsv(CSV_HEADER
+                + "Passing,Pairs,TECHNICAL,7,LOW\r\n"
+                + ",Missing name,TECHNICAL,0,MEDIUM\r\n"
+                + "Recovery,Stretching,RECOVERY,5,LOW\r\n"
+                + "Unknown,Description,OTHER,8,HIGH\r\n"
+                + "Incomplete,Description,TACTICAL,6\r\n");
+        assertEquals(200, response.statusCode(), response.body());
+        var result = json.readTree(response.body());
+        assertEquals(2, result.get("importedCount").asInt());
+        var errors = result.get("errors");
+        assertEquals(3, errors.size());
+        assertEquals(3, errors.get(0).get("row").asLong());
+        assertEquals(2, errors.get(0).get("messages").size());
+        assertEquals(5, errors.get(1).get("row").asLong());
+        assertEquals(6, errors.get(2).get("row").asLong());
+        assertEquals(2, repository.count());
+    }
+
+    @Test
+    void rejectsWrongHeaderWithoutWritingAnything() throws Exception {
+        var response = uploadCsv("name,description,type,recommendedDurationMinutes,intensity\r\n"
+                + "Passing,Pairs,TECHNICAL,7,LOW\r\n");
+        assertEquals(400, response.statusCode(), response.body());
+        assertEquals(0, repository.count());
+    }
+
+    @Test
+    void rejectsMalformedCsvEvenAfterAValidRecord() throws Exception {
+        var response = uploadCsv(CSV_HEADER
+                + "Passing,Pairs,TECHNICAL,7,LOW\r\n"
+                + "Broken,\"Unterminated description,RECOVERY,5,LOW");
+        assertEquals(400, response.statusCode(), response.body());
+        assertEquals(0, repository.count());
+    }
+
+    private HttpResponse<String> uploadCsv(String csv) throws Exception {
+        String boundary = "ExerciseImportTestBoundary";
+        String multipart = "--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"file\"; filename=\"exercises.csv\"\r\n"
+                + "Content-Type: text/csv\r\n\r\n"
+                + csv + "\r\n--" + boundary + "--\r\n";
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/exercises/import"))
+                .timeout(Duration.ofSeconds(10))
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .POST(HttpRequest.BodyPublishers.ofString(multipart))
+                .build();
+        return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpResponse<String> send(String method, String path, String body) throws Exception {
         HttpRequest.Builder request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + "/api/exercises" + path))
