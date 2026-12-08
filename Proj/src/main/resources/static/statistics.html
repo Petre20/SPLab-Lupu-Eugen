@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Statistics | Football Training Planner</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/statistics.css">
+  <script type="module" src="/statistics.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Football Training Planner</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="/">Exercises</a>
+        <a href="/training-plans.html">Training Plans</a>
+        <a href="/statistics.html" aria-current="page">Statistics</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="page-heading" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Statistics</h1>
+        <p>Review training time by plan, week, or session.</p>
+      </div>
+    </section>
+    <section class="library" aria-label="Training selection">
+      <div class="statistics-filters">
+        <div><label for="statistics-plan">Plan</label><select id="statistics-plan" disabled></select></div>
+        <div><label for="statistics-week">Week</label><select id="statistics-week" disabled></select></div>
+        <div><label for="statistics-session">Session</label><select id="statistics-session" disabled></select></div>
+      </div>
+    </section>
+    <p id="statistics-state" class="notice" role="status">Loading training plans…</p>
+    <section id="statistics-empty" class="statistics-empty library" hidden>
+      <h2>No training plans yet</h2>
+      <p>Add a training plan to start tracking training time.</p>
+      <a href="/training-plans.html">Go to Training Plans</a>
+    </section>
+    <section id="statistics-results" class="statistics-results" aria-labelledby="statistics-scope" hidden>
+      <h2 id="statistics-scope"></h2>
+      <dl class="statistics-totals">
+        <div class="library"><dt>Total duration</dt><dd id="total-duration"></dd></div>
+        <div class="library"><dt>Exercise uses</dt><dd id="total-exercises"></dd></div>
+      </dl>
+      <section class="library statistics-breakdown" aria-labelledby="breakdown-title">
+        <h3 id="breakdown-title">Time by category</h3>
+        <p id="empty-duration" class="hint" hidden>No exercise time recorded for this selection.</p>
+        <ul id="category-breakdown" class="statistics-chart"></ul>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
