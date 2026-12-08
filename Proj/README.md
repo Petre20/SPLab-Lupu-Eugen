@@ -2,8 +2,8 @@
 
 Independent Spring Boot application in `Proj/`. The project scope and planned design
 patterns are described in the preserved `description.txt`. The initial domain model
-and Composite pattern are implemented. The exercise library has JPA persistence and
-a REST API; plans, weeks, sessions, and training blocks remain in memory.
+and Composite pattern are implemented. Both the exercise library and training plans,
+weeks, sessions, and components have JPA persistence and REST APIs.
 
 ## Requirements
 
@@ -43,8 +43,9 @@ The domain classes live in `com.example.footballtrainingplanner.model`:
   category and intensity are stored as text rather than numeric enum positions.
 - `SessionExercise` references an `Exercise` and stores its own positive duration.
   Changing that duration does not modify the library definition or other occurrences.
-- `TrainingComponent` is the Composite interface, implemented by the leaf
-  `SessionExercise` and the composite `TrainingBlock`.
+- `TrainingComponent` is the abstract JPA base of the Composite hierarchy, extended
+  by the leaf `SessionExercise` and the composite `TrainingBlock`. A discriminator
+  distinguishes the two types in the `training_components` table.
 - `TrainingBlock` contains components, including nested blocks. Its duration is
   calculated from its children each time it is requested. Cycles are rejected.
 - `TrainingSession` has a name, scheduled date and time, objective, and training
@@ -57,9 +58,16 @@ All durations use whole minutes. Required text must not be blank, and exercise
 durations and week numbers must be positive. Collections are exposed as unmodifiable
 snapshots; additions go through the owning object's methods.
 
-Only `Exercise` has JPA mappings. Updating its recommended duration does not overwrite
-durations already chosen for `SessionExercise` occurrences. Visitor statistics, CSV
-import, diagram access, and SSE publishing remain for later stages.
+Updating an exercise's recommended duration does not overwrite durations already
+chosen for `SessionExercise` occurrences. Each week, session, and component has one
+parent. Weeks are ordered by number; sessions and components preserve insertion
+order, including mixed sub-blocks and exercise occurrences. Deleting a parent removes
+its subtree and preserves library exercises. Referenced library exercises cannot be
+deleted until their occurrences are removed. Visitor statistics, CSV import, diagram
+access, and SSE publishing remain for later stages.
+
+See [Training management](docs/training-management.md) for all endpoints, request
+bodies, database setup, and a complete example.
 
 To run only the domain unit tests:
 
@@ -77,18 +85,23 @@ Set these environment variables in your shell or IDE run configuration:
 | `DB_USERNAME` | Your PostgreSQL username |
 | `DB_PASSWORD` | Your PostgreSQL password |
 
-Before the first run, create the exercise table:
+Before the first run, create the tables:
 
 1. In pgAdmin, connect to the local server using the application database role
    (`DB_USERNAME`), which should own `football_training_planner`.
 2. Select the `football_training_planner` database and open its Query Tool.
-3. Open `src/main/resources/db/exercises.sql` and execute the entire script.
-4. Refresh `Schemas > public > Tables` and confirm that `exercises` exists.
+3. Execute `SELECT current_database(), current_user;` and confirm the database and
+   role match the application's `DB_URL` and `DB_USERNAME`.
+4. Open `src/main/resources/db/exercises.sql` and execute the entire script.
+5. Execute `src/main/resources/db/training.sql` after `exercises.sql`.
+6. Refresh `Schemas > public > Tables` and confirm that `exercises`, `training_plans`,
+   `training_weeks`, `training_sessions`, and `training_components` exist.
 
-Execute the script as the application role so that it owns the table and identity
-sequence. The script creates the table if absent; rerunning it does not migrate an
-existing table with a different structure. The application does not execute this
-script automatically or alter the database schema.
+Execute the scripts as the application role so that it owns the tables and identity
+sequences. The scripts create tables if absent; rerunning them does not migrate an
+existing table with a different structure. Existing installations with `exercises`
+already configured only need the new `training.sql` script. The application does not
+execute these scripts automatically or alter the database schema.
 
 With the environment variables set in your current terminal, run:
 
@@ -128,7 +141,8 @@ be positive whole minutes. Enum values are case-sensitive strings:
 Invalid requests return `400 Bad Request`; unknown exercise IDs return `404 Not
 Found` for GET, PUT, and DELETE. Errors use JSON Problem Details, with an `errors`
 map for field validation failures. PUT updates an existing exercise and does not
-create one when the ID is unknown.
+create one when the ID is unknown. Deleting an exercise used in a training block
+returns `409 Conflict` and preserves the exercise.
 
 Create an exercise:
 
