@@ -241,3 +241,9 @@ Open [Training Plans](http://localhost:8080/training-plans.html) from the naviga
 Create a plan, add weeks and scheduled sessions, and build each session with blocks,
 sub-blocks, and exercises from the library. Adjust exercise durations and use
 **Publish** when a session is ready.
+
+## Training statistics web page
+
+Open [Statistics](http://localhost:8080/statistics.html) from the navigation.
+Choose a plan to view its totals, then select a week or session for a more specific
+report. Each report shows total minutes, exercise uses, and time by category.
