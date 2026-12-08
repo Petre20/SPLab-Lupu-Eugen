@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exercises | Football Training Planner</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/exercises.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell brand"><span class="brand-mark" aria-hidden="true"></span>Football Training Planner</div>
+  </header>
+  <main class="shell">
+    <section class="page-heading" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Exercises</h1>
+        <p>Build your library of drills for training sessions.</p>
+      </div>
+      <div class="actions">
+        <button id="open-import" type="button">Import CSV</button>
+        <button id="open-create" class="primary" type="button">Add exercise</button>
+      </div>
+    </section>
+    <p id="page-notice" class="notice" role="status" hidden></p>
+    <section class="library" aria-label="Exercise library">
+      <div class="toolbar">
+        <div class="filters">
+          <label>Search exercises <input id="search" type="search" placeholder="Name or description"></label>
+          <label>Category <select id="category-filter"><option value="">All categories</option></select></label>
+        </div>
+        <p id="count" aria-live="polite"></p>
+      </div>
+      <p id="library-state" class="empty" role="status">Loading exercises…</p>
+      <ul id="exercises" class="exercise-list" aria-label="Exercises"></ul>
+    </section>
+  </main>
+
+  <dialog id="exercise-dialog" aria-labelledby="exercise-title">
+    <form id="exercise-form">
+      <h2 id="exercise-title"></h2>
+      <label>Name <input name="name" required maxlength="255" autofocus aria-describedby="name-error"><small id="name-error" data-error="name"></small></label>
+      <label>Description <textarea name="description" rows="3" required aria-describedby="description-error"></textarea><small id="description-error" data-error="description"></small></label>
+      <div class="form-grid">
+        <label>Category <select name="category" required aria-describedby="category-error"></select><small id="category-error" data-error="category"></small></label>
+        <label>Intensity <select name="intensity" required aria-describedby="intensity-error"></select><small id="intensity-error" data-error="intensity"></small></label>
+      </div>
+      <label>Recommended duration (minutes) <input name="recommendedDurationMinutes" type="number" min="1" max="2147483647" step="1" required aria-describedby="duration-error"><small id="duration-error" data-error="recommendedDurationMinutes"></small></label>
+      <p class="form-message" role="status" hidden></p>
+      <div class="actions dialog-actions"><button type="button" data-close>Cancel</button><button class="primary" type="submit">Save exercise</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <form id="import-form">
+      <h2 id="import-title">Import exercises</h2>
+      <p>Upload a UTF-8 CSV using the column order in the template.</p>
+      <a download="exercises.csv" href="/exercise-template.csv">Download CSV template</a>
+      <label>CSV file <input name="file" type="file" accept=".csv,text/csv" required autofocus></label>
+      <p class="form-message" role="status" hidden></p>
+      <ul id="import-errors" class="import-errors" aria-label="Skipped CSV rows" hidden></ul>
+      <div class="actions dialog-actions"><button type="button" data-close>Close</button><button class="primary" type="submit">Import CSV</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="diagram-dialog" aria-labelledby="diagram-title">
+    <form id="diagram-form">
+      <h2 id="diagram-title">Exercise diagram</h2>
+      <p id="diagram-exercise"></p>
+      <p id="diagram-state" role="status"></p>
+      <img id="diagram-preview" alt="Exercise diagram" hidden>
+      <label>Image file <input name="file" type="file" accept="image/png,image/jpeg" required></label>
+      <p class="hint">PNG or JPEG, up to 1 MiB and 4 million pixels.</p>
+      <p class="form-message" role="status" hidden></p>
+      <div class="actions dialog-actions">
+        <button id="remove-diagram" class="danger" type="button" hidden>Remove diagram</button>
+        <button type="button" data-close>Close</button>
+        <button class="primary" type="submit">Upload diagram</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <form id="delete-form">
+      <h2 id="delete-title">Delete exercise?</h2>
+      <p id="delete-copy"></p>
+      <p class="form-message" role="status" hidden></p>
+      <div class="actions dialog-actions"><button type="button" data-close autofocus>Cancel</button><button class="danger-fill" type="submit">Delete exercise</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

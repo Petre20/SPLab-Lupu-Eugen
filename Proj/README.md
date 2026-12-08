@@ -227,3 +227,10 @@ The storage Proxy keeps the 16 most recently read images in memory in each appli
 instance. Replacing or deleting diagrams clears the old entries and cleans up old
 files after the database commits. Deleting the exercise through the API also removes
 its diagram.
+
+## Exercise library web page
+
+Open [Exercises](http://localhost:8080/) after starting the application. Use the
+page to add, edit, search, filter, or delete exercises, import a CSV, and manage
+exercise diagrams. The CSV import dialog includes a downloadable template and
+shows skipped rows with their validation errors.
