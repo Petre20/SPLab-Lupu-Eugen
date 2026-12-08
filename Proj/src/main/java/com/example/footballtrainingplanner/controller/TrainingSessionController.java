@@ -49,6 +49,11 @@ public class TrainingSessionController {
         return service.updateSession(id, request);
     }
 
+    @PostMapping("/training-sessions/{id}/publish")
+    public TrainingSessionResponse publish(@PathVariable("id") Long id) {
+        return service.publishSession(id);
+    }
+
     @DeleteMapping("/training-sessions/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable("id") Long id) {

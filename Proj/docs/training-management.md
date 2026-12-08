@@ -15,7 +15,8 @@ SELECT current_database(), current_user;
 ```
 
 Execute `src/main/resources/db/exercises.sql` if the exercise table is absent, then
-execute the entire `src/main/resources/db/training.sql` script. Keep the tables owned
+execute `src/main/resources/db/training.sql` and `src/main/resources/db/session-publishing.sql`
+in that order. Keep the tables owned
 by the application role. Creating a table as an administrator does not automatically
 give the application role access to that table.
 
@@ -53,7 +54,7 @@ Content`. GET and PUT return `200 OK`.
 
 Sub-blocks and exercise occurrences are listed in their parent block's `components`
 array. Plan responses include weeks, sessions, root blocks, and the complete component
-tree. Session responses include the computed `durationMinutes`. Every component has
+tree. Session responses include `status` and the computed `durationMinutes`. Every component has
 `id`, `type` (`BLOCK` or `EXERCISE`), `name`, `durationMinutes`, `exerciseId`, and
 `components`. For a block, `exerciseId` is null; for an occurrence, `components` is
 empty. An occurrence's ID is different from the library exercise ID it references.
@@ -80,6 +81,19 @@ Errors use JSON Problem Details:
   an occurrence ID as a block ID (or the reverse).
 - `409 Conflict`: duplicate week number within a plan, deletion of a referenced
   library exercise, or another database integrity conflict.
+
+## Session publishing
+
+New and existing sessions start as `DRAFT` after the publishing schema is applied.
+To publish a session, send a POST request with its ID and an empty body.
+
+```sh
+curl -i -X POST http://localhost:8080/api/training-sessions/1/publish
+```
+
+The endpoint returns `200 OK` with the session and its `PUBLISHED` status. Repeating
+the request keeps the session published. A missing session returns `404 Not Found`.
+Published sessions can still be edited, and editing does not reset their status.
 
 ## Training statistics
 
@@ -168,7 +182,6 @@ Changing a recommendation does not overwrite the duration of an existing occurre
 
 Responses are built from DTOs inside service transactions. Parent relationships and
 Hibernate proxies are not serialized, and Open EntityManager in View stays disabled.
-Publishing and SSE remain later features.
 
 Run the full build from `Proj/`:
 
@@ -176,7 +189,7 @@ Run the full build from `Proj/`:
 ./gradlew clean build
 ```
 
-Tests execute both SQL scripts in H2 PostgreSQL mode, validate JPA mappings, reload
+Tests execute the SQL scripts in H2 PostgreSQL mode, validate JPA mappings, reload
 the Composite tree from storage, and call the real HTTP API on a random port. They
 cover CRUD, independent durations, stable ordering, cascading removal, missing
 resources, invalid inputs, duplicate weeks, and protection of referenced exercises.

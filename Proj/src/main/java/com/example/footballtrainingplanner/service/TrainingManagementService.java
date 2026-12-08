@@ -137,6 +137,13 @@ public class TrainingManagementService {
     }
 
     @Transactional
+    public TrainingSessionResponse publishSession(Long id) {
+        TrainingSession session = session(id);
+        session.publish();
+        return TrainingSessionResponse.from(session);
+    }
+
+    @Transactional
     public void deleteSession(Long id) {
         TrainingSession session = session(id);
         session.getWeek().removeSession(session);

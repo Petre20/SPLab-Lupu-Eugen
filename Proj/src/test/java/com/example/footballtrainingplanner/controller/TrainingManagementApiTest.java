@@ -295,6 +295,39 @@ class TrainingManagementApiTest {
                 actual.get("durationMinutesByCategory"));
     }
 
+    @Test
+    void publishesADraftAndPreservesItsStatusAfterRepeatCallsAndEdits() throws Exception {
+        Fixture f = fixture();
+        String path = "/training-sessions/" + f.session();
+        assertEquals("DRAFT", get(path).get("status").asString());
+
+        var first = send("POST", path + "/publish", null);
+        assertEquals(200, first.statusCode(), first.body());
+        JsonNode published = json.readTree(first.body());
+        assertEquals(f.session(), published.get("id").asLong());
+        assertEquals("PUBLISHED", published.get("status").asString());
+        assertEquals(1, published.get("blocks").size());
+        assertEquals(published, get(path));
+
+        var repeated = send("POST", path + "/publish", null);
+        assertEquals(200, repeated.statusCode());
+        assertEquals(published, json.readTree(repeated.body()));
+
+        var edit = send("PUT", path, sessionRequest("Updated practice"));
+        assertEquals(200, edit.statusCode());
+        JsonNode stored = get(path);
+        assertEquals("Updated practice", stored.get("name").asString());
+        assertEquals("PUBLISHED", stored.get("status").asString());
+        assertEquals(stored, get("/training-weeks/" + f.week() + "/sessions").get(0));
+    }
+
+    @Test
+    void publishingAnUnknownSessionReturnsNotFound() throws Exception {
+        var response = send("POST", "/training-sessions/" + MISSING_ID + "/publish", null);
+        assertEquals(404, response.statusCode());
+        assertEquals(404, json.readTree(response.body()).get("status").asInt());
+    }
+
     private Fixture fixture() throws Exception {
         long exercise = post("/exercises", Map.of("name", "Passing", "description", "Pairs", "category", "TECHNICAL",
                 "recommendedDurationMinutes", 10, "intensity", "MEDIUM"));
