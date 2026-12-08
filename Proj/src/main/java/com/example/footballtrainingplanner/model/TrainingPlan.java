@@ -33,6 +33,10 @@ public class TrainingPlan {
     protected TrainingPlan() {
     }
 
+    public void accept(TrainingVisitor visitor) {
+        visitor.visit(this);
+    }
+
     public TrainingPlan(String name) {
         updateName(name);
     }

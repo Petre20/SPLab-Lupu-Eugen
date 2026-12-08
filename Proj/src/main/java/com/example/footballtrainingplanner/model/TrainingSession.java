@@ -49,6 +49,10 @@ public class TrainingSession {
     protected TrainingSession() {
     }
 
+    public void accept(TrainingVisitor visitor) {
+        visitor.visit(this);
+    }
+
     public TrainingSession(String name, LocalDateTime scheduledAt, String objective) {
         updateDetails(name, scheduledAt, objective);
     }

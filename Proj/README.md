@@ -63,7 +63,7 @@ chosen for `SessionExercise` occurrences. Each week, session, and component has 
 parent. Weeks are ordered by number; sessions and components preserve insertion
 order, including mixed sub-blocks and exercise occurrences. Deleting a parent removes
 its subtree and preserves library exercises. Referenced library exercises cannot be
-deleted until their occurrences are removed. Visitor statistics, CSV import, diagram
+deleted until their occurrences are removed. Statistics are available for sessions, weeks, and plans. CSV import, diagram
 access, and SSE publishing remain for later stages.
 
 See [Training management](docs/training-management.md) for all endpoints, request

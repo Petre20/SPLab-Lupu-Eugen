@@ -39,6 +39,12 @@ public class TrainingManagementService {
         return plans.findAll(Sort.by("id")).stream().map(TrainingPlanResponse::from).toList();
     }
 
+    public TrainingStatistics getPlanStatistics(Long id) {
+        TrainingStatisticsVisitor visitor = new TrainingStatisticsVisitor();
+        plan(id).accept(visitor);
+        return visitor.result();
+    }
+
     public TrainingPlanResponse getPlan(Long id) {
         return TrainingPlanResponse.from(plan(id));
     }
@@ -62,6 +68,12 @@ public class TrainingManagementService {
 
     public List<TrainingWeekResponse> listWeeks(Long planId) {
         return plan(planId).getWeeks().stream().map(TrainingWeekResponse::from).toList();
+    }
+
+    public TrainingStatistics getWeekStatistics(Long id) {
+        TrainingStatisticsVisitor visitor = new TrainingStatisticsVisitor();
+        week(id).accept(visitor);
+        return visitor.result();
     }
 
     public TrainingWeekResponse getWeek(Long id) {
@@ -97,6 +109,12 @@ public class TrainingManagementService {
 
     public List<TrainingSessionResponse> listSessions(Long weekId) {
         return week(weekId).getSessions().stream().map(TrainingSessionResponse::from).toList();
+    }
+
+    public TrainingStatistics getSessionStatistics(Long id) {
+        TrainingStatisticsVisitor visitor = new TrainingStatisticsVisitor();
+        session(id).accept(visitor);
+        return visitor.result();
     }
 
     public TrainingSessionResponse getSession(Long id) {

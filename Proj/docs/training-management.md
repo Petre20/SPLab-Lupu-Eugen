@@ -81,6 +81,35 @@ Errors use JSON Problem Details:
 - `409 Conflict`: duplicate week number within a plan, deletion of a referenced
   library exercise, or another database integrity conflict.
 
+## Training statistics
+
+Use any of these endpoints to calculate statistics from the saved training tree.
+
+| Scope | Endpoint |
+| --- | --- |
+| Session | `GET /api/training-sessions/{id}/statistics` |
+| Week | `GET /api/training-weeks/{id}/statistics` |
+| Plan | `GET /api/training-plans/{id}/statistics` |
+
+```json
+{
+  "totalDurationMinutes": 20,
+  "exerciseCount": 2,
+  "durationMinutesByCategory": {
+    "TECHNICAL": 12,
+    "TACTICAL": 0,
+    "PHYSICAL": 0,
+    "RECOVERY": 8
+  }
+}
+```
+
+The Visitor traverses plans, weeks, sessions, and nested blocks through their
+`accept` methods. Each exercise occurrence contributes its chosen duration and
+the current category of its library exercise. Reusing an exercise counts each
+occurrence separately. Empty structures return zeros for all fields and categories.
+A missing plan, week, or session returns `404 Not Found`.
+
 ## Example
 
 Create a plan:
@@ -139,8 +168,7 @@ Changing a recommendation does not overwrite the duration of an existing occurre
 
 Responses are built from DTOs inside service transactions. Parent relationships and
 Hibernate proxies are not serialized, and Open EntityManager in View stays disabled.
-The existing patterns remain focused on their intended roles; analytics, import,
-diagram caching, publishing, and SSE remain later features.
+CSV import, diagram caching, publishing, and SSE remain later features.
 
 Run the full build from `Proj/`:
 

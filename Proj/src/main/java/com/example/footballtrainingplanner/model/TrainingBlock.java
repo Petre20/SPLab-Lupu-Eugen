@@ -26,6 +26,11 @@ public class TrainingBlock extends TrainingComponent {
     protected TrainingBlock() {
     }
 
+    @Override
+    public void accept(TrainingVisitor visitor) {
+        visitor.visit(this);
+    }
+
     public TrainingBlock(String name) {
         updateName(name);
     }

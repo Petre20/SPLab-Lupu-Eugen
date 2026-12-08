@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.example.footballtrainingplanner.dto.TrainingWeekRequest;
 import com.example.footballtrainingplanner.dto.TrainingWeekResponse;
+import com.example.footballtrainingplanner.model.TrainingStatistics;
 import com.example.footballtrainingplanner.service.TrainingManagementService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -36,6 +37,11 @@ public class TrainingWeekController {
     @GetMapping("/training-weeks/{id}")
     public TrainingWeekResponse get(@PathVariable("id") Long id) {
         return service.getWeek(id);
+    }
+
+    @GetMapping("/training-weeks/{id}/statistics")
+    public TrainingStatistics getStatistics(@PathVariable("id") Long id) {
+        return service.getWeekStatistics(id);
     }
 
     @PutMapping("/training-weeks/{id}")

@@ -74,6 +74,8 @@ public abstract class TrainingComponent {
         }
     }
 
+    public abstract void accept(TrainingVisitor visitor);
+
     public abstract String getName();
 
     public abstract int getDurationMinutes();
