@@ -2,15 +2,37 @@ package com.example.footballtrainingplanner.model;
 
 import java.util.Objects;
 
-/** Composite leaf: an exercise occurrence with its own training duration. */
-public class SessionExercise implements TrainingComponent {
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 
-    private final Exercise exercise;
+/** Composite leaf: an exercise occurrence with its own training duration. */
+@Entity
+@DiscriminatorValue("EXERCISE")
+public class SessionExercise extends TrainingComponent {
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "exercise_id")
+    private Exercise exercise;
+
+    @Column(name = "duration_minutes")
     private int durationMinutes;
+
+    protected SessionExercise() {
+    }
 
     public SessionExercise(Exercise exercise, int durationMinutes) {
         this.exercise = Objects.requireNonNull(exercise, "Exercise is required");
         setDurationMinutes(durationMinutes);
+    }
+
+    public void updateDetails(Exercise exercise, int durationMinutes) {
+        Objects.requireNonNull(exercise, "Exercise is required");
+        setDurationMinutes(durationMinutes);
+        this.exercise = exercise;
     }
 
     public Exercise getExercise() {

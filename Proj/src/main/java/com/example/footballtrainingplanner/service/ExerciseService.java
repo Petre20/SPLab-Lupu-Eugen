@@ -4,8 +4,10 @@ import java.util.List;
 
 import com.example.footballtrainingplanner.dto.ExerciseRequest;
 import com.example.footballtrainingplanner.exception.ExerciseNotFoundException;
+import com.example.footballtrainingplanner.exception.ResourceConflictException;
 import com.example.footballtrainingplanner.model.Exercise;
 import com.example.footballtrainingplanner.repository.ExerciseRepository;
+import com.example.footballtrainingplanner.repository.SessionExerciseRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,9 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class ExerciseService {
 
     private final ExerciseRepository repository;
+    private final SessionExerciseRepository sessionExercises;
 
-    public ExerciseService(ExerciseRepository repository) {
+    public ExerciseService(ExerciseRepository repository, SessionExerciseRepository sessionExercises) {
         this.repository = repository;
+        this.sessionExercises = sessionExercises;
     }
 
     public List<Exercise> findAll() {
@@ -44,6 +48,10 @@ public class ExerciseService {
 
     @Transactional
     public void delete(Long id) {
-        repository.delete(findById(id));
+        Exercise exercise = findById(id);
+        if (sessionExercises.existsByExerciseId(id)) {
+            throw new ResourceConflictException("Exercise is used in a training session and cannot be deleted");
+        }
+        repository.delete(exercise);
     }
 }

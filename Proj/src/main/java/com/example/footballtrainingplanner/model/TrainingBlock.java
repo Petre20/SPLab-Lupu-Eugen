@@ -4,15 +4,38 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** Composite: a block can contain exercise occurrences and nested blocks. */
-public class TrainingBlock implements TrainingComponent {
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 
-    private final String name;
-    private final List<TrainingComponent> components = new ArrayList<>();
+/** Composite: a block can contain exercise occurrences and nested blocks. */
+@Entity
+@DiscriminatorValue("BLOCK")
+public class TrainingBlock extends TrainingComponent {
+
+    @Column(length = 255)
+    private String name;
+
+    @OneToMany(mappedBy = "parentBlock", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    private List<TrainingComponent> components = new ArrayList<>();
+
+    protected TrainingBlock() {
+    }
 
     public TrainingBlock(String name) {
+        updateName(name);
+    }
+
+    public void updateName(String name) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Block name must not be blank");
+        }
+        if (name.length() > 255) {
+            throw new IllegalArgumentException("Block name must not exceed 255 characters");
         }
         this.name = name;
     }
@@ -31,11 +54,19 @@ public class TrainingBlock implements TrainingComponent {
         if (component == this || component instanceof TrainingBlock block && block.contains(this)) {
             throw new IllegalArgumentException("Training blocks must not form a cycle");
         }
+        component.attachToBlock(this, components.size());
         components.add(component);
     }
 
     public boolean removeComponent(TrainingComponent component) {
-        return components.remove(component);
+        if (!components.remove(component)) {
+            return false;
+        }
+        component.detach();
+        for (int i = 0; i < components.size(); i++) {
+            components.get(i).setPosition(i);
+        }
+        return true;
     }
 
     @Override
